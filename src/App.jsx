@@ -10,43 +10,43 @@ import './App.css';
 function getModeConfig(mode) {
   if (mode === 'day') {
     return {
-      background: 0xcfc0ac,
-      fogColor: 0xcfc0ac,
-      fogDensity: 0.014,
-      windowColor: 0xfff3d6,
+      background: 0xd8c3aa,
+      fogColor: 0xd8c3aa,
+      fogDensity: 0.011,
+      windowColor: 0xffedc5,
       windowIntensity: 19,
-      ambientColor: 0x9a8a7e,
-      ambientIntensity: 2.5,
-      hemiSky: 0xfff6e8,
-      hemiIntensity: 1.05,
-      paneColor: 0xffffff,
-      paneOpacity: 0.97,
+      ambientColor: 0xaa9180,
+      ambientIntensity: 2.8,
+      hemiSky: 0xffedd2,
+      hemiIntensity: 1.15,
+      paneColor: 0xfff7df,
+      paneOpacity: 0.94,
       moteOpacity: 0.4,
-      lampIntensity: 0.85,
-      standIntensity: 0.25,
-      vanityIntensity: 0.45,
-      fillIntensity: 0.55,
-      fill2Intensity: 0.3,
+      lampIntensity: 1.05,
+      standIntensity: 0.35,
+      vanityIntensity: 0.55,
+      fillIntensity: 0.7,
+      fill2Intensity: 0.4,
     };
   }
   return {
-    background: 0x362a2d,
-    fogColor: 0x362a2d,
-    fogDensity: 0.028,
-    windowColor: 0xffc98f,
-    windowIntensity: 13,
-    ambientColor: 0x4a383c,
-    ambientIntensity: 1.7,
-    hemiSky: 0xf4e9d8,
-    hemiIntensity: 0.65,
-    paneColor: 0xffe2b3,
-    paneOpacity: 0.92,
+    background: 0x2f2427,
+    fogColor: 0x2f2427,
+    fogDensity: 0.022,
+    windowColor: 0xffbd78,
+    windowIntensity: 15,
+    ambientColor: 0x73544f,
+    ambientIntensity: 2.0,
+    hemiSky: 0xf7d9b1,
+    hemiIntensity: 0.78,
+    paneColor: 0xffdca6,
+    paneOpacity: 0.88,
     moteOpacity: 0.75,
-    lampIntensity: 2.2,
-    standIntensity: 0.6,
-    vanityIntensity: 0.8,
-    fillIntensity: 1.0,
-    fill2Intensity: 0.5,
+    lampIntensity: 2.8,
+    standIntensity: 0.75,
+    vanityIntensity: 1.0,
+    fillIntensity: 1.15,
+    fill2Intensity: 0.65,
   };
 }
 
@@ -125,8 +125,8 @@ function NanisRoom({
     const cfg = getModeConfig(mode);
 
     // ---------- palette ----------
-    const wallColor  = 0x4a373b;
-    const floorColor = 0x6b4a34;
+    const wallColor  = 0x59403f;
+    const floorColor = 0x755039;
     const amber      = 0xffc98f;
     const teal       = 0x2c5450;
     const rose       = 0xd88a95;
@@ -165,12 +165,26 @@ function NanisRoom({
     const roomSize = 10;
     const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.95, metalness: 0.02 });
     const floorMat = new THREE.MeshStandardMaterial({ color: floorColor, roughness: 0.75, metalness: 0.05 });
-    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x3a2e30, roughness: 1 });
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x463436, roughness: 1 });
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomSize, roomSize), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
+
+    // A soft woven rug gives the room a warmer, more lived-in center.
+    const rugMat = new THREE.MeshStandardMaterial({
+      color: 0x9a5d50,
+      roughness: 0.95,
+      side: THREE.DoubleSide,
+    });
+    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.55, 48), rugMat);
+    rug.scale.set(1.35, 0.78, 1);
+    rug.rotation.x = -Math.PI / 2;
+    rug.rotation.z = -0.12;
+    rug.position.set(-0.2, 0.012, 0.45);
+    rug.receiveShadow = true;
+    scene.add(rug);
 
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(roomSize, roomSize), ceilMat);
     ceiling.rotation.x = Math.PI / 2;
@@ -213,6 +227,26 @@ function NanisRoom({
     windowGroup.scale.setScalar(1.2);
     windowGroup.position.set(-2.4, 2.4, -roomSize / 2 + 0.02);
     scene.add(windowGroup);
+
+    // Soft curtains frame the window and make the back of the room feel
+    // tucked in rather than open to the whole scene.
+    const curtainMat = new THREE.MeshStandardMaterial({
+      color: 0x9d6470,
+      roughness: 0.9,
+      side: THREE.DoubleSide,
+    });
+    for (const side of [-1, 1]) {
+      const curtain = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 2.18, 8, 12), curtainMat);
+      curtain.position.set(-2.4 + side * 1.12, 2.38, -roomSize / 2 + 0.12);
+      const positions = curtain.geometry.attributes.position;
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i);
+        positions.setZ(i, Math.cos((x + 0.23) * 18) * 0.035);
+      }
+      curtain.geometry.computeVertexNormals();
+      curtain.castShadow = true;
+      scene.add(curtain);
+    }
 
     const windowLight = new THREE.SpotLight(cfg.windowColor, cfg.windowIntensity, 16, Math.PI / 6, 0.5, 1.1);
     windowLight.position.set(-2.4, 3.4, -roomSize / 2 + 1.2);
@@ -339,7 +373,7 @@ const lampLight = new THREE.PointLight(
 
 
 
-lampLight.position.set(2.0, 2.65, -1.55);
+lampLight.position.set(4.5, 2.65, 3.35);
 scene.add(lampLight);
 
 
@@ -817,10 +851,40 @@ scene.add(playArrowGroup);
       const targets = hotspots.filter((h) => !h.collected || h.noVanishScale).map((h) => h.root);
       if (targets.length === 0) return null;
       const hits = raycaster.intersectObjects(targets, true);
-      if (hits.length === 0) return null;
-      let obj = hits[0].object;
-      while (obj && !obj.userData.hotspotKey) obj = obj.parent;
-      return obj ? obj.userData.hotspotKey : null;
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.hotspotKey) obj = obj.parent;
+        if (obj) return obj.userData.hotspotKey;
+      }
+
+      // Some keepsakes are very small or partly hidden by furniture. Add a
+      // forgiving screen-space hit radius so nearby taps and clicks register.
+      const rect = mount.getBoundingClientRect();
+      const projected = new THREE.Vector3();
+      let nearest = null;
+      let nearestDistance = Infinity;
+
+      for (const hotspot of hotspots) {
+        if (hotspot.collected && !hotspot.noVanishScale) continue;
+
+        projected.copy(hotspot.root.getWorldPosition(new THREE.Vector3()));
+        projected.project(camera);
+        if (projected.z < -1 || projected.z > 1) continue;
+
+        const screenX = (projected.x * 0.5 + 0.5) * rect.width;
+        const screenY = (-projected.y * 0.5 + 0.5) * rect.height;
+        const pointerX = (pointer.x * 0.5 + 0.5) * rect.width;
+        const pointerY = (-pointer.y * 0.5 + 0.5) * rect.height;
+        const distance = Math.hypot(pointerX - screenX, pointerY - screenY);
+        const hitRadius = hotspot.key === 'radio' ? 72 : hotspot.key === 'painting' || hotspot.key === 'photograph' ? 58 : 48;
+
+        if (distance <= hitRadius && distance < nearestDistance) {
+          nearest = hotspot;
+          nearestDistance = distance;
+        }
+      }
+
+      return nearest ? nearest.key : null;
     }
 
     function handlePointerMove(event) {
